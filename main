@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GritLab - Mental Steel</title>
+    <style>
+        :root {
+            --bg-deep: #121212;
+            --bg-surface: #1e1e1e;
+            --accent: #00d4ff;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --layer-1: #424242;
+            --layer-2: #616161;
+            --layer-3: #757575;
+        }
+
+        * { box-sizing: border-box; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- SCENES --- */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.5s ease;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        /* --- HOME SCREEN VISUALS (Monument Style) --- */
+        #home-screen {
+            background: linear-gradient(to bottom, #1a1a1a, #000);
+            perspective: 1000px; /* Creates the 3D depth */
+            overflow: hidden;
+        }
+
+        .monument-container {
+            position: absolute;
+            bottom: -10%;
+            left: 0; right: 0;
+            height: 60%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            transform: rotateX(20deg); /* The Isometric Tilt */
+            transform-style: preserve-3d;
+        }
+
+        .layer {
+            position: absolute;
+            bottom: 0;
+            border-radius: 40px 40px 0 0;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.5s ease;
+        }
+
+        /* Bottom Layer */
+        .layer-1 {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to top, #1e1e1e, var(--layer-1));
+            z-index: 1;
+            transform: translateZ(-100px);
+        }
+        
+        /* Middle Layer */
+        .layer-2 {
+            width: 90%;
+            height: 80%;
+            background: linear-gradient(to top, var(--layer-1), var(--layer-2));
+            z-index: 2;
+            transform: translateZ(-50px);
+            left: 5%;
+        }
+
+        /* Top Platform */
+        .layer-3 {
+            width: 80%;
+            height: 60%;
+            background: linear-gradient(to top, var(--layer-2), var(--layer-3));
+            z-index: 3;
+            left: 10%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Content Area */
+        .content-area {
+            position: relative;
+            z-index: 20; /* Sit above the 3D effect */
+            height: 100%;
+            padding: 30px 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin: 0;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: #fff;
+            margin: 5px 0 30px 0;
+            font-weight: 400;
+        }
+
+        .card {
+            background: rgba(30, 30, 30, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            border-left: 4px solid var(--accent);
+            margin-bottom: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .quote {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .desc {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #ddd;
+        }
+
+        .btn-main {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            max-width: 300px;
+            align-self: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-main:active { transform: scale(0.96); }
+
+        /* --- GAME SCREEN --- */
+        #game-screen {
+            background-color: var(--bg-deep);
+        }
+
+        .hud {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 1rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid #333;
+        }
+        .hud-val { color: var(--accent); font-weight: bold; font-variant-numeric: tabular-nums; }
+
+        .game-body {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 10px;
+            position: relative;
+        }
+
+        #feedback-flash {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 20px auto;
+        }
+
+        .num-btn {
+            background-color: var(--bg-surface);
+            border: 1px solid #333;
+            color: var(--text-main);
+            font-size: 1.4rem;
+            font-weight: bold;
+            height: 65px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .num-btn:active { background-color: #333; }
+        .num-btn:disabled { opacity: 0.3; }
+
+        /* --- RESULTS MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+
+        .modal-box {
+            background: var(--bg-surface);
+            padding: 30px;
+            border-radius: 20px;
+            width: 85%;
+            max-width: 350px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+        
+        .stat-row { display: flex; justify-content: space-between; margin: 10px 0; color: #ccc; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <div id="home-screen" class="screen active">
+        <div class="monument-container">
+            <div class="layer layer-1"></div>
+            <div class="layer layer-2"></div>
+            <div class="layer layer-3"></div>
+        </div>
+
+        <div class="content-area">
+            <div>
+                <h1>GritLab</h1>
+                <h2>Forge your mental steel.</h2>
+            </div>
+
+            <div class="card">
+                <span class="quote">“Do something that sucks everyday, safely.”</span>
+                <p class="desc">
+                    Activate your <strong>Anterior Cingulate Cortex (ACC)</strong>. 
+                    As noted by neuroscientist Dr. Huberman, this is the brain's seat of willpower. 
+                    Adaptive PASAT training builds the friction you need to grow resilient.
+                </p>
+            </div>
+
+            <button class="btn-main" id="btn-start">Start Training</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="hud">
+            <span>ISI: <span id="isi-disp" class="hud-val">3000</span>ms</span>
+            <span id="timer-disp" class="hud-val">20:00</span>
+        </div>
+
+        <div class="game-body">
+            <div id="feedback-flash"></div>
+            <div class="numpad" id="numpad">
+                </div>
+        </div>
+    </div>
+
+    <div id="results-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 style="color:var(--accent); margin-top:0;">Session Complete</h2>
+            <div class="stat-row"><span>Total Trials:</span> <span id="res-total" class="hud-val">0</span></div>
+            <div class="stat-row"><span>Accuracy:</span> <span id="res-acc" class="hud-val">0%</span></div>
+            <div class="stat-row"><span>Best ISI:</span> <span id="res-isi" class="hud-val">3000ms</span></div>
+            <br>
+            <button class="btn-main" id="btn-home" style="font-size: 0.9rem; padding: 12px 30px;">Back to Menu</button>
+        </div>
+    </div>
+
+<script>
+    // --- CONFIG ---
+    const CONFIG = {
+        duration: 20 * 60, // seconds
+        initialIsi: 3000,
+        minIsi: 500,
+        maxIsi: 5000,
+        adaptStep: 100,
+        streak: 4
+    };
+
+    // --- STATE ---
+    let state = {
+        active: false,
+        timer: null,
+        loopTimeout: null,
+        timeLeft: CONFIG.duration,
+        isi: CONFIG.initialIsi,
+        minIsi: CONFIG.initialIsi,
+        prevNum: null,
+        currNum: null,
+        waitingForAnswer: false,
+        answeredCurrent: false,
+        stats: { trials: 0, correct: 0, streakCor: 0, streakInc: 0 }
+    };
+
+    // --- AUDIO ---
+    const synth = window.speechSynthesis;
+    let audioCtx;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playBeep() {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine'; // simple tone
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime); // lower pitch error
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function speak(num) {
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(num.toString());
+        u.rate = 1.2; // slightly faster
+        synth.speak(u);
+    }
+
+    // --- UI ELEMENTS ---
+    const ui = {
+        home: document.getElementById('home-screen'),
+        game: document.getElementById('game-screen'),
+        modal: document.getElementById('results-modal'),
+        numpad: document.getElementById('numpad'),
+        isi: document.getElementById('isi-disp'),
+        timer: document.getElementById('timer-disp'),
+        flash: document.getElementById('feedback-flash'),
+        resTotal: document.getElementById('res-total'),
+        resAcc: document.getElementById('res-acc'),
+        resIsi: document.getElementById('res-isi'),
+    };
+
+    // --- INIT ---
+    function createPad() {
+        ui.numpad.innerHTML = '';
+        for(let i=2; i<=18; i++){
+            const b = document.createElement('button');
+            b.className = 'num-btn';
+            b.textContent = i;
+            b.onclick = () => handleInput(i);
+            ui.numpad.appendChild(b);
+        }
+    }
+
+    // --- GAME LOGIC ---
+    function startGame() {
+        initAudio();
+        createPad();
+        
+        // Reset State
+        state = {
+            active: true,
+            timeLeft: CONFIG.duration,
+            isi: CONFIG.initialIsi,
+            minIsi: CONFIG.initialIsi,
+            prevNum: null,
+            currNum: null,
+            waitingForAnswer: false,
+            answeredCurrent: false,
+            stats: { trials: 0, correct: 0, streakCor: 0, streakInc: 0 }
+        };
+        
+        // Switch Screens
+        ui.home.classList.remove('active');
+        ui.game.classList.add('active');
+        ui.modal.classList.remove('show');
+        updateHud();
+
+        // Start Timer
+        state.timer = setInterval(() => {
+            state.timeLeft--;
+            updateHud();
+            if(state.timeLeft <= 0) endGame();
+        }, 1000);
+
+        runTrial();
+    }
+
+    function runTrial() {
+        if(!state.active) return;
+
+        // 1. Check Previous Miss
+        if(state.prevNum !== null && state.currNum !== null) {
+            if(!state.answeredCurrent) processResult(false);
+        }
+
+        // 2. New Numbers
+        const next = Math.floor(Math.random() * 9) + 1;
+        state.prevNum = state.currNum;
+        state.currNum = next;
+        state.answeredCurrent = false;
+        state.waitingForAnswer = (state.prevNum !== null);
+
+        updateButtons();
+
+        // 3. Audio
+        speak(next);
+
+        // 4. Loop
+        // Audio takes ~500ms. Wait ISI + Audio approximation
+        state.loopTimeout = setTimeout(runTrial, state.isi + 500);
+    }
+
+    function handleInput(sum) {
+        if(!state.active || !state.waitingForAnswer || state.answeredCurrent) return;
+        
+        const target = state.prevNum + state.currNum;
+        const correct = (sum === target);
+        
+        state.answeredCurrent = true;
+        processResult(correct);
+    }
+
+    function processResult(isCorrect) {
+        state.stats.trials++;
+        
+        if(isCorrect) {
+            state.stats.correct++;
+            state.stats.streakCor++;
+            state.stats.streakInc = 0;
+            flash('rgba(0, 212, 255, 0.2)'); // Cyan flash
+        } else {
+            state.stats.streakInc++;
+            state.stats.streakCor = 0;
+            flash('rgba(255, 50, 50, 0.2)'); // Red flash
+            playBeep();
+        }
+
+        // Adapt
+        if(state.stats.streakCor >= CONFIG.streak) {
+            state.isi = Math.max(CONFIG.minIsi, state.isi - CONFIG.adaptStep);
+            state.stats.streakCor = 0;
+        }
+        if(state.stats.streakInc >= CONFIG.streak) {
+            state.isi = Math.min(CONFIG.maxIsi, state.isi + CONFIG.adaptStep);
+            state.stats.streakInc = 0;
+        }
+
+        if(state.isi < state.minIsi) state.minIsi = state.isi;
+        updateHud();
+    }
+
+    function endGame() {
+        state.active = false;
+        clearInterval(state.timer);
+        clearTimeout(state.loopTimeout);
+        synth.cancel();
+
+        // Show Stats
+        const acc = state.stats.trials ? Math.round((state.stats.correct/state.stats.trials)*100) : 0;
+        ui.resTotal.textContent = state.stats.trials;
+        ui.resAcc.textContent = acc + '%';
+        ui.resIsi.textContent = state.minIsi + 'ms';
+        
+        ui.modal.classList.add('show');
+    }
+
+    function goHome() {
+        ui.modal.classList.remove('show');
+        ui.game.classList.remove('active');
+        ui.home.classList.add('active');
+    }
+
+    // --- HELPERS ---
+    function updateHud() {
+        const m = Math.floor(state.timeLeft / 60);
+        const s = state.timeLeft % 60;
+        ui.timer.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+        ui.isi.textContent = state.isi;
+    }
+
+    function updateButtons() {
+        const btns = document.querySelectorAll('.num-btn');
+        btns.forEach(b => {
+            b.disabled = !state.waitingForAnswer;
+            b.style.opacity = state.waitingForAnswer ? 1 : 0.3;
+        });
+    }
+
+    function flash(color) {
+        ui.flash.style.backgroundColor = color;
+        ui.flash.style.opacity = 1;
+        setTimeout(() => ui.flash.style.opacity = 0, 150);
+    }
+
+    // --- EVENTS ---
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-home').addEventListener('click', goHome);
+
+</script>
+</body>
+</html>
